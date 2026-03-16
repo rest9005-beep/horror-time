@@ -1,0 +1,386 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VOID GATE</title>
+<style>
+:root{
+  --blood1:#2a0000; --blood2:#6d0000; --blood3:#b80d0d; --blood4:#ff3b30;
+  --fg:#f3ede6; --dim:#9b928b; --line:rgba(255,255,255,.08);
+}
+html,body{margin:0;height:100%;overflow:hidden;background:#000;color:var(--fg);font-family:Georgia,serif}
+body::before{content:"";position:fixed;inset:0;background:
+repeating-linear-gradient(0deg, rgba(255,255,255,.02) 0 1px, transparent 1px 4px),
+repeating-linear-gradient(90deg, rgba(255,255,255,.01) 0 1px, transparent 1px 7px);
+mix-blend-mode:soft-light;animation:noise .22s steps(2) infinite;pointer-events:none;z-index:3}
+body::after{content:"";position:fixed;inset:0;background:radial-gradient(circle at center, transparent 28%, rgba(0,0,0,.84) 100%);pointer-events:none;z-index:4}
+@keyframes noise{0%{transform:translate(0,0)}25%{transform:translate(1px,-1px)}50%{transform:translate(-1px,1px)}75%{transform:translate(1px,1px)}100%{transform:translate(0,0)}}
+
+#scene{position:fixed;inset:0;background:
+linear-gradient(180deg, rgba(0,0,0,.18), rgba(0,0,0,.45)),
+url("img/door_room.png") center/cover no-repeat;
+filter:brightness(.64) contrast(1.12);transform:scale(1.04);transition:transform 1.8s ease, filter 1.8s ease}
+#scene.hell{filter:brightness(.54) contrast(1.24) saturate(1.2) hue-rotate(-10deg)}
+#logo{position:fixed;top:24px;left:50%;transform:translateX(-50%);z-index:20}
+#logo svg{width:260px}
+.logoText{font-family:Georgia,serif;letter-spacing:.44em;fill:#ece6df;font-size:17px}
+
+#doorLight{
+  position:fixed;left:50%;top:49%;
+  width:min(32vw,420px);height:min(58vh,640px);
+  transform:translate(-50%,-50%);
+  background:radial-gradient(circle at center, rgba(255,255,255,.10), rgba(255,0,0,.06) 25%, transparent 66%);
+  filter:blur(25px);opacity:.35;z-index:2;transition:all 1.2s ease;
+}
+#doorLight.open{opacity:.9; transform:translate(-50%,-50%) scale(1.2); background:radial-gradient(circle at center, rgba(255,120,120,.28), rgba(255,0,0,.16) 24%, transparent 70%);}
+
+.panel{
+  position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:min(92vw,700px);z-index:20;background:rgba(0,0,0,.58);border:1px solid var(--line);
+  backdrop-filter:blur(7px);padding:28px;box-shadow:0 0 40px rgba(0,0,0,.45), inset 0 0 30px rgba(255,255,255,.03)
+}
+.hidden{display:none}
+.panel h1{margin:0 0 10px;text-align:center;font-size:clamp(28px,4vw,40px);letter-spacing:.24em;text-transform:uppercase;font-weight:normal}
+.panel p{margin:0 0 18px;color:var(--dim);text-align:center;letter-spacing:.14em;text-transform:uppercase;font-size:13px;line-height:1.7}
+label{display:block;margin:12px 0 7px;font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:#d7d1cb}
+input{
+  width:100%;background:rgba(6,6,6,.76);color:#f3ede6;border:1px solid rgba(255,255,255,.12);
+  outline:none;padding:14px 16px;font-size:15px;letter-spacing:.06em
+}
+input:focus{border-color:rgba(255,255,255,.28);box-shadow:0 0 0 1px rgba(255,255,255,.08),0 0 20px rgba(255,255,255,.05)}
+button{
+  width:100%;margin-top:18px;border:1px solid rgba(255,255,255,.14);
+  background:linear-gradient(180deg, rgba(28,28,28,.95), rgba(10,10,10,.95));
+  color:#f3ede6;padding:15px 18px;font-size:14px;letter-spacing:.28em;text-transform:uppercase;cursor:pointer
+}
+button:hover{box-shadow:0 0 20px rgba(255,255,255,.05)}
+#err,#qErr{min-height:18px;margin-top:12px;color:#d16f6f;font-size:12px;letter-spacing:.12em;text-align:center;text-transform:uppercase}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+
+#questionCount{text-align:center;color:#d2cac4;font-size:12px;letter-spacing:.32em;text-transform:uppercase;margin-bottom:20px}
+#questionTitle{text-align:center;font-size:clamp(18px,2.2vw,28px);line-height:1.7;letter-spacing:.08em;margin:0 0 20px;color:#f5eee7}
+.answers{display:grid;gap:12px}
+.answerBtn{width:100%;border:1px solid rgba(255,255,255,.12);background:rgba(10,10,10,.72);color:#f3ede6;padding:16px 18px;text-align:left;font-size:15px;letter-spacing:.04em;cursor:pointer}
+.answerBtn:hover{border-color:rgba(255,255,255,.24);background:rgba(18,18,18,.84)}
+.answerBtn.active{border-color:rgba(255,120,120,.46);box-shadow:0 0 0 1px rgba(255,80,80,.14), 0 0 18px rgba(120,0,0,.18);background:linear-gradient(180deg, rgba(40,10,10,.88), rgba(16,6,6,.88))}
+#confirmAnswerBtn{margin-top:16px}
+#progressBar{height:6px;background:rgba(255,255,255,.06);margin:18px 0 8px;overflow:hidden}
+#progressFill{height:100%;width:0%;background:linear-gradient(90deg, #3b0000, #8d0000, #ff3b30);transition:width .25s ease}
+
+#scanPanel{display:none}
+#scanBar{height:8px;background:rgba(255,255,255,.06);margin-top:24px;overflow:hidden}
+#scanFill{height:100%;width:0;background:linear-gradient(90deg, #2a0000, #8d0000, #ff3b30);transition:width .45s ease}
+#scanSteps{margin-top:16px;text-align:center;color:#d4c7c2;letter-spacing:.2em;text-transform:uppercase;font-size:12px;line-height:1.9}
+
+#timerWrap{
+  position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;z-index:10;width:min(92vw,1320px);display:none
+}
+#timerLabel{position:relative;display:inline-block;margin-bottom:20px;text-transform:uppercase;letter-spacing:.44em;font-size:clamp(12px,1.4vw,18px);color:#ffb4b4;text-shadow:0 0 12px rgba(255,0,0,.18);font-family:Georgia,serif}
+#timer{position:relative;display:inline-block;padding:12px 18px 28px;font-family:"Courier New", monospace;font-weight:700;font-size:clamp(40px,5vw,94px);line-height:1.1;letter-spacing:.06em;color:transparent;background:
+linear-gradient(180deg, #ffd2d2 0%, #ff8585 8%, var(--blood4) 16%, var(--blood3) 36%, var(--blood2) 68%, var(--blood1) 100%);
+-webkit-background-clip:text;background-clip:text;text-shadow:0 1px 0 rgba(255,255,255,.08),0 0 8px rgba(255,0,0,.25),0 0 24px rgba(255,0,0,.24),0 0 54px rgba(120,0,0,.28);filter:drop-shadow(0 10px 18px rgba(40,0,0,.35));animation:pulse 1.2s ease-in-out infinite}
+#timer::after{content:"";position:absolute;left:2%;right:2%;bottom:10px;height:18px;background:
+radial-gradient(circle at 6% 30%, rgba(255,70,70,.85) 0 8px, transparent 9px),
+radial-gradient(circle at 18% 30%, rgba(190,0,0,.95) 0 7px, transparent 8px),
+radial-gradient(circle at 34% 30%, rgba(120,0,0,.92) 0 6px, transparent 7px),
+radial-gradient(circle at 52% 30%, rgba(220,10,10,.95) 0 8px, transparent 9px),
+radial-gradient(circle at 70% 30%, rgba(150,0,0,.92) 0 7px, transparent 8px),
+radial-gradient(circle at 88% 30%, rgba(220,10,10,.92) 0 8px, transparent 9px);filter:blur(2px);opacity:.95}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:.96}50%{transform:scale(1.02);opacity:1}}
+
+#dripLayer{position:absolute;left:0;right:0;bottom:-8px;height:120px;pointer-events:none}
+.drip{position:absolute;top:0;width:10px;border-radius:0 0 999px 999px;background:linear-gradient(180deg, var(--blood4) 0%, var(--blood3) 25%, var(--blood2) 70%, var(--blood1) 100%);box-shadow:0 0 12px rgba(255,0,0,.15), inset 0 -8px 12px rgba(255,255,255,.08);animation:dripFall linear infinite}
+.drip::after{content:"";position:absolute;left:50%;bottom:-10px;transform:translateX(-50%);width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 34% 34%, #ffb3b3 0%, var(--blood4) 20%, var(--blood3) 48%, var(--blood2) 75%, var(--blood1) 100%)}
+@keyframes dripFall{0%{transform:translateY(0) scaleY(.5);opacity:0}12%{opacity:1}100%{transform:translateY(var(--drop,70px)) scaleY(1);opacity:.96}}
+#timer small{display:block;margin-top:18px;font-size:clamp(10px,1.1vw,14px);letter-spacing:.34em;color:#d58585;text-transform:uppercase;text-shadow:0 0 10px rgba(255,0,0,.18)}
+
+.flying{position:fixed;pointer-events:none;opacity:.28;filter:drop-shadow(0 0 28px rgba(255,255,255,.08));z-index:8}
+.face1{ width:min(30vw,340px); animation:f1 15s linear infinite; }
+.face2{ width:min(24vw,280px); animation:f2 20s linear infinite; }
+.doll1{ width:min(28vw,320px); animation:f3 14s linear infinite; }
+.doll2{ width:min(24vw,270px); animation:f4 18s linear infinite; }
+@keyframes f1{0%{transform:translate(-30vw,12vh) rotate(-12deg) scale(.8)}100%{transform:translate(125vw,72vh) rotate(18deg) scale(1.08)}}
+@keyframes f2{0%{transform:translate(120vw,64vh) rotate(9deg) scale(.75)}100%{transform:translate(-28vw,8vh) rotate(-12deg) scale(1.02)}}
+@keyframes f3{0%{transform:translate(-24vw,82vh) rotate(0deg) scale(.82)}100%{transform:translate(120vw,10vh) rotate(12deg) scale(1.14)}}
+@keyframes f4{0%{transform:translate(122vw,10vh) rotate(0deg) scale(.76)}100%{transform:translate(-28vw,72vh) rotate(-13deg) scale(1.08)}}
+
+#screamer{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:999;background:radial-gradient(circle at center, rgba(120,0,0,.3), rgba(0,0,0,.95) 60%), #000}
+#screamer.active{display:flex;animation:screenFlash 90ms steps(1) 14}
+#screamer img{width:100%;height:100%;object-fit:cover;animation:shake 70ms infinite}
+@keyframes screenFlash{0%{filter:brightness(1) contrast(1)}50%{filter:brightness(2.5) contrast(2.3)}100%{filter:brightness(.65) contrast(1.4)}}
+@keyframes shake{0%{transform:translate(0,0) scale(1)}25%{transform:translate(-10px,4px) scale(1.03)}50%{transform:translate(10px,-6px) scale(1.04)}75%{transform:translate(-7px,-5px) scale(1.02)}100%{transform:translate(0,0) scale(1)}}
+</style>
+</head>
+<body>
+<div id="scene"></div>
+<div id="doorLight"></div>
+
+<div id="logo">
+  <svg viewBox="0 0 460 90" aria-hidden="true">
+    <text x="230" y="42" text-anchor="middle" class="logoText">VOID GATE</text>
+    <line x1="40" y1="68" x2="420" y2="68" stroke="rgba(255,255,255,.18)" stroke-width="1"/>
+    <circle cx="230" cy="68" r="2" fill="rgba(255,255,255,.3)"/>
+  </svg>
+</div>
+
+<div id="registerPanel" class="panel">
+  <h1>Регистрация</h1>
+  <p>введи точные данные. после этого сайт задаст 15 вопросов — по одному за раз.</p>
+  <div class="grid2">
+    <div><label>Имя</label><input id="firstName" type="text" autocomplete="off" placeholder="Иван"></div>
+    <div><label>Фамилия</label><input id="lastName" type="text" autocomplete="off" placeholder="Иванов"></div>
+  </div>
+  <label>Дата рождения</label>
+  <input id="birthDate" type="date">
+  <button id="toQuestionsBtn">Продолжить</button>
+  <div id="err"></div>
+</div>
+
+<div id="questionsPanel" class="panel hidden">
+  <h1>Опрос</h1>
+  <p>выбирай ответ и подтверждай. следующий вопрос появится только после подтверждения.</p>
+  <div id="questionCount">Вопрос 1 из 15</div>
+  <div id="questionTitle"></div>
+  <div class="answers" id="answers"></div>
+  <button id="confirmAnswerBtn">Подтвердить ответ</button>
+  <div id="progressBar"><div id="progressFill"></div></div>
+  <div id="qErr"></div>
+</div>
+
+<div id="scanPanel" class="panel hidden">
+  <h1>Анализ завершён</h1>
+  <p>идёт сверка данных, ответов и остатка времени. не закрывай страницу.</p>
+  <div id="scanBar"><div id="scanFill"></div></div>
+  <div id="scanSteps">инициализация...</div>
+</div>
+
+<div id="timerWrap">
+  <div id="timerLabel">ДО ОКОНЧАНИЯ ЖИЗНИ</div>
+  <div id="timer">
+    00 лет 000 дней 00:00:00.000
+    <div id="dripLayer"></div>
+    <small>счёт уже запущен</small>
+  </div>
+</div>
+
+<img class="flying face1" src="img/flying_face.png" alt="">
+<img class="flying face2" src="img/flying_face.png" alt="">
+<img class="flying doll1" src="img/flying_doll.gif" alt="">
+<img class="flying doll2" src="img/flying_doll.gif" alt="">
+
+<div id="screamer"><img src="img/screamer.gif" alt=""></div>
+<audio id="ambience" src="audio/ambience.mp3" loop></audio>
+
+<script>
+const registerPanel = document.getElementById("registerPanel");
+const questionsPanel = document.getElementById("questionsPanel");
+const scanPanel = document.getElementById("scanPanel");
+const err = document.getElementById("err");
+const qErr = document.getElementById("qErr");
+const firstName = document.getElementById("firstName");
+const lastName = document.getElementById("lastName");
+const birthDate = document.getElementById("birthDate");
+const toQuestionsBtn = document.getElementById("toQuestionsBtn");
+const confirmAnswerBtn = document.getElementById("confirmAnswerBtn");
+const questionCount = document.getElementById("questionCount");
+const questionTitle = document.getElementById("questionTitle");
+const answersWrap = document.getElementById("answers");
+const progressFill = document.getElementById("progressFill");
+const timerWrap = document.getElementById("timerWrap");
+const timer = document.getElementById("timer");
+const dripLayer = document.getElementById("dripLayer");
+const ambience = document.getElementById("ambience");
+const scanFill = document.getElementById("scanFill");
+const scanSteps = document.getElementById("scanSteps");
+const scene = document.getElementById("scene");
+const doorLight = document.getElementById("doorLight");
+const screamer = document.getElementById("screamer");
+
+let deadline;
+let currentQuestion = 0;
+let selectedAnswer = "";
+const savedAnswers = [];
+const storageKey = "void_gate_deadline_v1";
+
+const questions = [
+  {q:"Когда свет мигает, куда ты смотришь первым?",a:["На дверь","В тёмный угол","На потолок","Закрываю глаза"]},
+  {q:"Какой звук тревожит сильнее всего?",a:["Тихий шёпот рядом","Скрип за спиной","Шаги наверху","Полная тишина"]},
+  {q:"Если тебя позовут по имени из пустой комнаты, что ты сделаешь?",a:["Зайду внутрь","Замру на месте","Позову в ответ","Уйду не оборачиваясь"]},
+  {q:"Что страшнее ночью?",a:["Приоткрытая дверь","Закрытая дверь","Открытое зеркало","Пустой коридор"]},
+  {q:"Если кукла смотрит на тебя, ты...",a:["Смотришь в ответ","Отворачиваешься","Подходишь ближе","Накрываешь её тканью"]},
+  {q:"Какое место ты бы избегал в старом доме?",a:["Подвал","Чердак","Ванная","Длинный коридор"]},
+  {q:"Если на экране появится таймер, первая мысль будет...",a:["Это ошибка","Это про меня","Нужно бежать","Нельзя никому говорить"]},
+  {q:"Что хуже найти у двери?",a:["Следы босых ног","Детский рисунок","Ключ без замка","Записку без подписи"]},
+  {q:"Когда в доме кто-то идёт, но ты один, ты...",a:["Прислушиваешься","Проверяешь комнаты","Прячешься","Делаешь вид, что не слышишь"]},
+  {q:"Что выглядит опаснее?",a:["Лицо в окне","Тень на стене","Открытый шкаф","Пустая лестница"]},
+  {q:"Если сайт попросит остаться, ты...",a:["Закроешь вкладку","Дочитаешь до конца","Отключишь звук","Останешься и будешь ждать"]},
+  {q:"Что ты выберешь в полной темноте?",a:["Стоять и слушать","Идти вперёд","Искать выключатель","Звать кого-то"]},
+  {q:"Если дверь начнёт открываться сама, ты...",a:["Подойдёшь ближе","Отступишь назад","Захлопнешь её","Будешь смотреть молча"]},
+  {q:"Какой знак кажется худшим?",a:["Стук в окно","Шорох под кроватью","Дыхание рядом","Имя на экране"]},
+  {q:"Последний вопрос: дверь должна открыться?",a:["Да","Нет","Только на секунду","Она уже открыта"]}
+];
+
+function validateReg(){
+  const fn = firstName.value.trim(), ln = lastName.value.trim(), bd = birthDate.value;
+  if(!fn || !ln || !bd){ err.textContent = "заполни все поля"; return false; }
+  if(fn.length < 2 || ln.length < 2){ err.textContent = "слишком мало символов"; return false; }
+  const year = new Date(bd).getFullYear();
+  if(!year || year < 1900 || year > new Date().getFullYear()){ err.textContent = "введи реальную дату"; return false; }
+  err.textContent = ""; return true;
+}
+function renderQuestion(){
+  const item = questions[currentQuestion];
+  selectedAnswer = "";
+  qErr.textContent = "";
+  questionCount.textContent = `Вопрос ${currentQuestion + 1} из ${questions.length}`;
+  questionTitle.textContent = item.q;
+  progressFill.style.width = `${(currentQuestion / questions.length) * 100}%`;
+  answersWrap.innerHTML = "";
+  item.a.forEach(answer => {
+    const btn = document.createElement("button");
+    btn.className = "answerBtn";
+    btn.type = "button";
+    btn.textContent = answer;
+    btn.onclick = () => {
+      selectedAnswer = answer;
+      [...answersWrap.querySelectorAll(".answerBtn")].forEach(el => el.classList.remove("active"));
+      btn.classList.add("active");
+    };
+    answersWrap.appendChild(btn);
+  });
+  confirmAnswerBtn.textContent = currentQuestion === questions.length - 1 ? "Завершить опрос" : "Подтвердить ответ";
+}
+function createRandomDeadline(){
+  let years = Math.floor(Math.random() * 80);
+  let days = Math.floor(Math.random() * 365);
+  let hours = Math.floor(Math.random() * 24);
+  let minutes = Math.floor(Math.random() * 60);
+  let seconds = Math.floor(Math.random() * 60);
+  let ms = Math.floor(Math.random() * 1000);
+  return Date.now() + years*365*24*60*60*1000 + days*24*60*60*1000 + hours*60*60*1000 + minutes*60*1000 + seconds*1000 + ms;
+}
+function ensurePersistentDeadline(){
+  const saved = localStorage.getItem(storageKey);
+  if(saved && Number(saved) > Date.now()){
+    deadline = Number(saved);
+  } else {
+    deadline = createRandomDeadline();
+    localStorage.setItem(storageKey, String(deadline));
+  }
+}
+function pad(n, l=2){ return String(n).padStart(l, "0"); }
+function tick(){
+  let diff = Math.max(0, deadline - Date.now());
+  let year = 365*24*60*60*1000, day = 24*60*60*1000, hour = 60*60*1000, min = 60*1000, sec = 1000;
+  let r = diff;
+  let y = Math.floor(r / year); r %= year;
+  let d = Math.floor(r / day); r %= day;
+  let h = Math.floor(r / hour); r %= hour;
+  let m = Math.floor(r / min); r %= min;
+  let s = Math.floor(r / sec); r %= sec;
+  let ms = r;
+  timer.childNodes[0].nodeValue = `${pad(y)} лет ${pad(d,3)} дней ${pad(h)}:${pad(m)}:${pad(s)}.${pad(ms,3)} `;
+  requestAnimationFrame(tick);
+}
+function createDrips(){
+  dripLayer.innerHTML = "";
+  [4,13,21,32,44,57,68,79,90].forEach((p, i) => {
+    const d = document.createElement("div");
+    d.className = "drip";
+    d.style.left = p + "%";
+    d.style.width = (8 + (i % 3) * 2) + "px";
+    d.style.height = (24 + (i % 4) * 10) + "px";
+    d.style.setProperty("--drop", (44 + (i % 5) * 10) + "px");
+    d.style.animationDuration = (2.2 + (i % 4) * .6) + "s";
+    d.style.animationDelay = (-i * .35) + "s";
+    dripLayer.appendChild(d);
+  });
+}
+function triggerScreamer(){
+  screamer.classList.add("active");
+  setTimeout(()=>screamer.classList.remove("active"), 900);
+}
+function randomScares(){
+  function loop(){
+    setTimeout(() => {
+      if(Math.random() < 0.65) triggerScreamer();
+      loop();
+    }, 12000 + Math.random() * 18000);
+  }
+  loop();
+}
+function openDoorEffect(){
+  scene.classList.add("hell");
+  doorLight.classList.add("open");
+  let t = 0;
+  const anim = setInterval(() => {
+    t += 0.08;
+    scene.style.transform = `scale(${1.04 + t*0.04}) translateY(${t*6}px)`;
+    if(t >= 1){
+      clearInterval(anim);
+      timerWrap.style.display = "block";
+      ambience.volume = .35;
+      ambience.play().catch(()=>{});
+      ensurePersistentDeadline();
+      createDrips();
+      tick();
+      randomScares();
+    }
+  }, 70);
+}
+function runScanSequence(){
+  questionsPanel.classList.add("hidden");
+  scanPanel.style.display = "block";
+  const steps = [
+    "инициализация...",
+    "сверка даты рождения...",
+    "анализ ответов...",
+    "поиск совпадений...",
+    "доступ к двери получен...",
+    "впуск разрешён..."
+  ];
+  let i = 0;
+  const interval = setInterval(() => {
+    scanFill.style.width = `${(i+1) / steps.length * 100}%`;
+    scanSteps.textContent = steps[i];
+    i++;
+    if(i >= steps.length){
+      clearInterval(interval);
+      setTimeout(() => {
+        scanPanel.style.display = "none";
+        openDoorEffect();
+      }, 700);
+    }
+  }, 700);
+}
+
+toQuestionsBtn.onclick = () => {
+  if(!validateReg()) return;
+  registerPanel.classList.add("hidden");
+  questionsPanel.classList.remove("hidden");
+  currentQuestion = 0;
+  savedAnswers.length = 0;
+  renderQuestion();
+};
+confirmAnswerBtn.onclick = () => {
+  if(!selectedAnswer){ qErr.textContent = "сначала выбери один вариант"; return; }
+  savedAnswers[currentQuestion] = selectedAnswer;
+  currentQuestion += 1;
+  if(currentQuestion >= questions.length){
+    progressFill.style.width = "100%";
+    runScanSequence();
+    return;
+  }
+  renderQuestion();
+};
+
+if(localStorage.getItem(storageKey) && Number(localStorage.getItem(storageKey)) > Date.now()){
+  registerPanel.classList.add("hidden");
+  questionsPanel.classList.add("hidden");
+  openDoorEffect();
+}
+</script>
+</body>
+</html>
